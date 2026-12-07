@@ -3,10 +3,8 @@ import urllib.request
 
 SIDECAR_URL = "http://127.0.0.1:8443/v1/arbitrate"
 
-
 class VraxxaBoundaryError(Exception):
     pass
-
 
 def arbitrate_tool_call(
     session_id: str,
@@ -15,12 +13,7 @@ def arbitrate_tool_call(
     sidecar_url: str = SIDECAR_URL,
     timeout: float = 0.05,
 ) -> dict:
-    payload = json.dumps({
-        "session_id": session_id,
-        "tool_name": tool_name,
-        "arguments": arguments,
-    }).encode("utf-8")
-
+    payload = json.dumps({"session_id": session_id, "tool_name": tool_name, "arguments": arguments}).encode("utf-8")
     req = urllib.request.Request(
         sidecar_url,
         data=payload,

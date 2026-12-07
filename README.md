@@ -34,3 +34,10 @@ For architecture briefings, technical evaluations, and enterprise deployment inq
 ---
 
 > **Proprietary Notice:** Core detection engines, runtime source code, and proprietary heuristics are maintained strictly in private, access-controlled repositories to protect intellectual property and customer security. This repository serves as the official public technical overview for enterprise evaluators.
+
+## Deployment Topology: Process & Secret Isolation
+
+VRAXXA Defenses never executes proprietary code inside your agent's process space or runtime memory:
+
+* **Isolated Arbitrator Sidecar:** The closed-source bicameral engine runs in a separate, read-only container attached to an internal-only network (`internal: true`, zero egress) with zero access to your application's environment variables or secrets.
+* **Auditable Thin Shim (`vraxxa_shim.py`):** Your agent integrates via the lightweight, dependency-free Python client in this repository, transmitting only structured tool-call schemas over localhost/IPC and enforcing strict fail-closed execution.

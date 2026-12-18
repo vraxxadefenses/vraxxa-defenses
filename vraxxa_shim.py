@@ -15,6 +15,10 @@ def arbitrate_tool_call(
     sidecar_url: str = SIDECAR_URL,
     timeout: float = 0.05,
 ) -> dict:
+    if not isinstance(session_id, str) or not session_id.strip():
+        raise VraxxaBoundaryError("Fail-closed boundary trigger: invalid session_id")
+    if not isinstance(tool_name, str) or not tool_name.strip():
+        raise VraxxaBoundaryError("Fail-closed boundary trigger: invalid tool_name")
     if not isinstance(arguments, dict):
         raise VraxxaBoundaryError("Fail-closed boundary trigger: arguments must be a dict")
     try:
@@ -24,10 +28,7 @@ def arbitrate_tool_call(
             separators=(",", ":"),
         ).encode("utf-8")
         req = urllib.request.Request(
-            sidecar_url,
-            data=payload,
-            headers={"Content-Type": "application/json"},
-            method="POST",
+            sidecar_url, data=payload, headers={"Content-Type": "application/json"}, method="POST"
         )
         with _OPENER.open(req, timeout=timeout) as resp:
             if resp.status != 200:

@@ -1,10 +1,14 @@
 import json
+import os
 import urllib.request
 
-SIDECAR_URL = "http://127.0.0.1:8443/v1/arbitrate"
+SIDECAR_URL = os.environ.get("VRAXXA_SIDECAR_URL", "http://127.0.0.1:9840/v1/arbitrate")
+_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
 
 class VraxxaBoundaryError(Exception):
-    pass
+    """Raised when the deterministic sidecar blocks or fails to arbitrate a tool call."""
+
 
 def arbitrate_tool_call(
     session_id: str,
@@ -13,21 +17,32 @@ def arbitrate_tool_call(
     sidecar_url: str = SIDECAR_URL,
     timeout: float = 0.05,
 ) -> dict:
-    payload = json.dumps({"session_id": session_id, "tool_name": tool_name, "arguments": arguments}).encode("utf-8")
-    req = urllib.request.Request(
-        sidecar_url,
-        data=payload,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
+    if not isinstance(arguments, dict):
+        raise VraxxaBoundaryError("Fail-closed boundary trigger: arguments must be a dict")
 
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            verdict = json.loads(resp.read().decode("utf-8"))
+        payload = json.dumps(
+            {"session_id": session_id, "tool_name": tool_name, "arguments": arguments},
+            allow_nan=False,
+            separators=(",", ":"),
+        ).encode("utf-8")
+        req = urllib.request.Request(
+            sidecar_url,
+            data=payload,
+            headers={"Content-Type": "application/json", "Accept": "application/json"},
+            method="POST",
+        )
+        with _OPENER.open(req, timeout=timeout) as resp:
+            if resp.status != 200:
+                raise VraxxaBoundaryError(f"Unexpected arbitrator HTTP status: {resp.status}")
+            verdict = json.loads(resp.read(65536).decode("utf-8"))
+    except VraxxaBoundaryError:
+        raise
     except Exception as exc:
         raise VraxxaBoundaryError(f"Fail-closed boundary trigger: {exc}") from exc
 
-    if verdict.get("decision") != "ALLOW":
-        raise VraxxaBoundaryError(f"Blocked by VRAXXA: {verdict.get('reason')}")
+    if not isinstance(verdict, dict) or verdict.get("decision") != "ALLOW":
+        reason = verdict.get("reason", "invalid_verdict") if isinstance(verdict, dict) else "malformed_verdict"
+        raise VraxxaBoundaryError(f"Blocked by VRAXXA: {reason}")
 
     return verdict

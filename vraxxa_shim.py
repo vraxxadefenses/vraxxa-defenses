@@ -5,10 +5,8 @@ import urllib.request
 SIDECAR_URL = os.environ.get("VRAXXA_SIDECAR_URL", "http://127.0.0.1:9840/v1/arbitrate")
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
-
 class VraxxaBoundaryError(Exception):
-    """Raised when the deterministic sidecar blocks or fails to arbitrate a tool call."""
-
+    pass
 
 def arbitrate_tool_call(
     session_id: str,
@@ -19,7 +17,6 @@ def arbitrate_tool_call(
 ) -> dict:
     if not isinstance(arguments, dict):
         raise VraxxaBoundaryError("Fail-closed boundary trigger: arguments must be a dict")
-
     try:
         payload = json.dumps(
             {"session_id": session_id, "tool_name": tool_name, "arguments": arguments},
@@ -29,12 +26,12 @@ def arbitrate_tool_call(
         req = urllib.request.Request(
             sidecar_url,
             data=payload,
-            headers={"Content-Type": "application/json", "Accept": "application/json"},
+            headers={"Content-Type": "application/json"},
             method="POST",
         )
         with _OPENER.open(req, timeout=timeout) as resp:
             if resp.status != 200:
-                raise VraxxaBoundaryError(f"Unexpected arbitrator HTTP status: {resp.status}")
+                raise VraxxaBoundaryError(f"Unexpected arbitrator status: {resp.status}")
             verdict = json.loads(resp.read(65536).decode("utf-8"))
     except VraxxaBoundaryError:
         raise
@@ -44,5 +41,4 @@ def arbitrate_tool_call(
     if not isinstance(verdict, dict) or verdict.get("decision") != "ALLOW":
         reason = verdict.get("reason", "invalid_verdict") if isinstance(verdict, dict) else "malformed_verdict"
         raise VraxxaBoundaryError(f"Blocked by VRAXXA: {reason}")
-
     return verdict

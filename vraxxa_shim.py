@@ -1,4 +1,3 @@
-"""VRAXXA Defenses — Deterministic out-of-process IPC client shim."""
 import json
 import os
 import urllib.request

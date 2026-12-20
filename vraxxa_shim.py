@@ -2,7 +2,7 @@ import json
 import os
 import urllib.request
 
-SIDECAR_URL = os.environ.get("VRAXXA_SIDECAR_URL", "http://127.0.0.1:9840/v1/arbitrate")
+SIDECAR_URL = os.environ.get("VRAXXA_SIDECAR_URL", "http://127.0.0.1:8443/v1/arbitrate")
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 class VraxxaBoundaryError(Exception):
